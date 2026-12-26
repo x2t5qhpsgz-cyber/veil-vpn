@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil VPN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23124e4a'/%3E%3Cpath d='M7 12h18M7 16h18M7 20h18' stroke='%23f3c969' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='11 3 2 3'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #eef2f1; --panel: #fff; --ink: #14211f; --muted: #566663; --line: #d3dcda;
+  --accent: #11655f; --on-accent: #fff; --good: #11655f; --wait: #8a5a00; --bad: #b3261e; --soft: #e2ecea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1615; --panel: #162120; --ink: #e6eeec; --muted: #9db0ac; --line: #2b3a38;
+    --accent: #6cc5bb; --on-accent: #08201d; --good: #6cc5bb; --wait: #f3c969; --bad: #ff9a90; --soft: #1e2d2b;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+button:hover { background: var(--soft); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); }
+button.danger { color: var(--bad); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=text], input[type=password], textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--muted); background: var(--bg); }
+textarea { min-height: 130px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 12px 0; }
+label.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.error { color: var(--bad); margin: 10px 0 0; }
+
+#hero { padding: 24px 20px; }
+#hero[data-phase=protected] h1 { color: var(--good); }
+#hero[data-phase=connecting] h1 { color: var(--wait); }
+#hero[data-phase=error] h1 { color: var(--bad); }
+.path { display: flex; align-items: center; margin: 22px 0 18px; font-size: 14px; }
+.node { flex: none; max-width: 32%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: center; overflow-wrap: anywhere; }
+.link { flex: 1; min-width: 14px; height: 0; border-top: 3px solid var(--line); }
+[data-phase=protected] .link { border-color: var(--good); }
+[data-phase=connecting] .link.out { border-top-style: dashed; border-color: var(--wait); }
+[data-phase=error] .link.out, [data-phase=off] .link.out { border-top-style: dotted; border-color: var(--bad); }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+.exit { border-top: 1px solid var(--line); padding: 16px 0; }
+.exit:last-child { padding-bottom: 0; }
+.exit header { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.exit h3 { margin: 0; font-size: 16px; }
+.exit p { margin: 4px 0 0; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--accent); padding: 6px 0; }
+.client { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
+.client div { flex: 1 1 180px; overflow-wrap: anywhere; }
+dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+#qr { display: block; width: 100%; background: #fff; border-radius: 10px; margin: 12px 0; aspect-ratio: 1; }
+#login { max-width: 420px; margin: 12vh auto 0; }
+button.current:disabled { opacity: 1; border-color: var(--good); color: var(--good); font-weight: 600; }
+@media (max-width: 520px) {
+  main { padding-top: 16px; }
+  .path { flex-direction: column; align-items: flex-start; }
+  .node { max-width: 100%; }
+  .link { flex: none; min-width: 0; width: 0; height: 18px; margin-left: 28px; border-top: 0; border-left: 3px solid var(--line); }
+  [data-phase=connecting] .link.out { border-left-style: dashed; }
+  [data-phase=error] .link.out, [data-phase=off] .link.out { border-left-style: dotted; }
+  dl { grid-template-columns: 1fr; gap: 0; }
+  dd { margin-bottom: 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section id="login" hidden>
+    <h1>Veil VPN</h1>
+    <p class="muted">Пароль показан в umbrelOS: правый клик по значку Veil → «Show default credentials».</p>
+    <form id="login-form">
+      <label for="password">Пароль</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <p class="error" role="alert" hidden></p>
+      <div class="row"><button class="primary">Войти</button></div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section id="hero" data-phase="connecting">
+      <div aria-live="polite"><h1 id="title"></h1><p id="subtitle" class="muted"></p></div>
+      <div class="path" aria-hidden="true">
+        <span class="node">Устройства</span><span class="link"></span>
+        <span class="node">Umbrel</span><span class="link out"></span>
+        <span class="node" id="exit-node"></span><span class="link out"></span>
+        <span class="node">Интернет</span>
+      </div>
+      <dl>
+        <dt>Провайдер видит</dt><dd id="isp"></dd>
+        <dt>Сайты видят</dt><dd id="sites"></dd>
+      </dl>
+      <div class="row"><button id="check">Проверить внешний IP</button><span id="check-result" role="status"></span></div>
+    </section>
+
+    <section>
+      <h2>Выход в интернет</h2>
+      <p class="muted small">Через что трафик устройств покидает ваш дом.</p>
+
+      <div class="exit">
+        <header><h3>Tor</h3><button data-mode="tor"></button></header>
+        <p class="muted small">Бесплатно и без регистрации. Медленно, не работают звонки и игры, часть сайтов просит капчу. Сам факт использования Tor провайдер видит, если не добавить мосты.</p>
+        <details>
+          <summary>Мосты Tor</summary>
+          <form id="bridges-form">
+            <p class="muted small">Нужны, если провайдер блокирует Tor или вы хотите скрыть его использование. Получить: bridges.torproject.org. По одному на строку, obfs4 или webtunnel.</p>
+            <label for="bridges">Список мостов</label>
+            <textarea id="bridges" spellcheck="false" autocapitalize="off"></textarea>
+            <p class="error" role="alert" hidden></p>
+            <div class="row"><button>Сохранить мосты</button></div>
+          </form>
+        </details>
+      </div>
+
+      <div class="exit">
+        <header><h3>VPN-сервер</h3><button data-mode="wg"></button></header>
+        <p class="muted small">Быстро, работает всё. Нужен конфиг WireGuard от VPN-сервиса или своего сервера за рубежом. Владелец сервера видит, какие сайты вы открываете, поэтому выбирайте того, кому доверяете.</p>
+        <p id="upstream" class="small"></p>
+        <details id="upstream-details">
+          <summary>Загрузить конфиг</summary>
+          <form id="upstream-form">
+            <label for="config">Содержимое файла .conf</label>
+            <textarea id="config" spellcheck="false" autocapitalize="off" required placeholder="[Interface]&#10;PrivateKey = …&#10;Address = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …"></textarea>
+            <p class="error" role="alert" hidden></p>
+            <div class="row"><button class="primary">Сохранить и включить</button><button type="button" id="pick">Выбрать файл</button><input type="file" id="file" accept=".conf,text/plain" hidden></div>
+          </form>
+        </details>
+        <button id="upstream-delete" class="danger" hidden>Удалить конфиг</button>
+      </div>
+
+      <div class="exit">
+        <header><h3>Выключено</h3><button data-mode="off"></button></header>
+        <p class="muted small">Подключённые устройства остаются без интернета, напрямую трафик не идёт. Чтобы выйти в сеть без VPN, отключите его на самом устройстве.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Устройства</h2>
+      <p class="muted small">На каждое нужен свой профиль и приложение WireGuard из магазина приложений или с wireguard.com.</p>
+      <div id="clients"></div>
+      <form id="client-form">
+        <label for="name">Новое устройство</label>
+        <input type="text" id="name" maxlength="40" placeholder="Например, телефон" required autocomplete="off">
+        <label class="check"><input type="checkbox" id="lan" checked><span>Оставить доступ к домашней сети: Umbrel, принтеру, телевизору. Этот трафик не выходит к провайдеру.</span></label>
+        <p class="error" role="alert" hidden></p>
+        <button class="primary">Добавить устройство</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Адрес сервера</h2>
+      <p class="muted small">Записывается в профили устройств. Дома подходит локальный IP Umbrel. Для подключения вне дома укажите внешний IP или домен и пробросьте на роутере UDP-порт <span id="port"></span>. После смены адреса добавьте профили на устройства заново.</p>
+      <form id="settings-form">
+        <label for="host">IP или домен</label>
+        <input type="text" id="host" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+        <p id="host-warning" class="small" hidden>Имена .local открываются не на всех телефонах. Надёжнее указать IP, например 192.168.1.50.</p>
+        <p class="error" role="alert" hidden></p>
+        <div class="row"><button>Сохранить адрес</button><span role="status"></span></div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<dialog id="profile" aria-labelledby="profile-name">
+  <h2 id="profile-name"></h2>
+  <p class="muted small">В приложении WireGuard нажмите «+» и отсканируйте код. На компьютере скачайте файл и импортируйте его.</p>
+  <img id="qr" alt="QR-код профиля WireGuard">
+  <p class="muted small">Код содержит секретный ключ. Не показывайте его другим.</p>
+  <div class="row"><button class="primary" id="download">Скачать файл</button><button id="close">Закрыть</button></div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null, timer = null, profileId = null;
+
+async function api(method, path, body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method, headers: { "X-Veil": "1", "Content-Type": "application/json" },
+      body: method === "GET" ? undefined : JSON.stringify(body || {}),
+    });
+  } catch { throw new Error("Нет связи с Umbrel. Проверьте сеть и попробуйте ещё раз."); }
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (response.status === 401) showLogin();
+  if (!response.ok) throw new Error(data.error || "Umbrel не ответил. Обновите страницу.");
+  return data;
+}
+
+function showLogin() {
+  clearTimeout(timer);
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("password").focus();
+}
+
+function text(id, value) { if ($(id).textContent !== value) $(id).textContent = value; }
+
+function bytes(value) {
+  const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+  return `${value.toLocaleString("ru", { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
+}
+
+function seen(client) {
+  if (client.age === null) return "ещё не подключалось";
+  if (client.age < 180) return `на связи, ${bytes(client.received + client.sent)}`;
+  const minutes = Math.round(client.age / 60);
+  if (minutes < 60) return `было на связи ${minutes} мин назад`;
+  if (minutes < 1440) return `было на связи ${Math.round(minutes / 60)} ч назад`;
+  return `было на связи ${Math.round(minutes / 1440)} дн. назад`;
+}
+
+function render() {
+  const { mode, phase, detail, upstream, bridges, clients } = state;
+  const tor = mode === "tor";
+  $("hero").dataset.phase = phase;
+  text("title", { protected: "Трафик скрыт от провайдера", connecting: "Подключаюсь…", error: "Нет подключения", off: "Выход выключен" }[phase]);
+  text("subtitle", {
+    protected: clients.length ? "Защищены устройства, на которых включён профиль Veil." : "Теперь добавьте первое устройство.",
+    connecting: (tor ? "Соединяюсь с сетью Tor" : "Жду ответа VPN-сервера") + (detail ? `: ${detail}` : "") + ". Пока интернет на устройствах закрыт.",
+    error: `${detail} Интернет на устройствах закрыт, повторю попытку автоматически.`,
+    off: "Выберите ниже, через что выходить в интернет.",
+  }[phase].replace("..", "."));
+  text("exit-node", tor ? "Tor" : mode === "wg" ? "VPN-сервер" : "Закрыто");
+  const live = phase === "protected";
+  text("isp", mode === "off" ? "Ничего от этих устройств" : tor
+    ? (bridges.length ? "Зашифрованное соединение с мостом. Сайты не видит" : "Соединение с сетью Tor. Сайты не видит")
+    : `Зашифрованный поток на ${upstream?.host}. Сайты не видит`);
+  text("sites", !live ? "Ничего: соединения нет" : tor ? "Адрес случайного узла Tor" : "Адрес VPN-сервера");
+  $("check").disabled = !live;
+  if (!live) text("check-result", "");
+
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    const current = button.dataset.mode === mode;
+    text2(button, current ? "Выбрано" : button.dataset.mode === "off" ? "Выключить" : "Включить");
+    button.classList.toggle("current", current);
+    button.disabled = current || (button.dataset.mode === "wg" && !upstream);
+  });
+  text("upstream", upstream ? `Загружен конфиг: ${upstream.host}:${upstream.port}` : "Конфиг пока не загружен.");
+  $("upstream-delete").hidden = !upstream;
+  text("port", String(state.port));
+  fill($("bridges"), bridges.join("\n"));
+  fill($("host"), state.endpoint_host);
+  $("host-warning").hidden = !$("host").value.trim().endsWith(".local");
+  renderClients(clients);
+}
+
+function text2(node, value) { if (node.textContent !== value) node.textContent = value; }
+
+// Не затирать то, что человек сейчас редактирует
+function fill(field, value) {
+  if (field.value === (field.dataset.saved ?? "")) field.value = value;
+  field.dataset.saved = value;
+}
+
+function renderClients(clients) {
+  const list = $("clients");
+  const known = new Set(clients.map((c) => c.id));
+  [...list.children].forEach((row) => known.has(row.dataset.id) || row.remove());
+  for (const client of clients) {
+    let row = list.querySelector(`[data-id="${client.id}"]`);
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "client";
+      row.dataset.id = client.id;
+      const info = document.createElement("div"), name = document.createElement("strong"), status = document.createElement("span");
+      name.textContent = client.name;
+      status.className = "muted small";
+      info.append(name, document.createElement("br"), status);
+      const show = document.createElement("button"), remove = document.createElement("button");
+      show.textContent = "QR-код";
+      show.setAttribute("aria-label", `QR-код: ${client.name}`);
+      show.onclick = () => openProfile(client);
+      remove.textContent = "Удалить";
+      remove.className = "danger";
+      remove.setAttribute("aria-label", `Удалить: ${client.name}`);
+      remove.onclick = async () => {
+        if (!confirm(`Удалить «${client.name}»? Устройство потеряет доступ, профиль придётся создать заново.`)) return;
+        try { await api("DELETE", `/api/clients/${client.id}`); } catch (error) { alert(error.message); }
+        refresh();
+      };
+      row.append(info, show, remove);
+      list.append(row);
+    }
+    text2(row.querySelector("span"), seen(client));
+  }
+}
+
+function openProfile(client) {
+  profileId = client.id;
+  $("profile-name").textContent = client.name;
+  $("qr").src = `/api/clients/${client.id}/qr?${Date.now()}`;
+  $("profile").showModal();
+}
+
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    state = await api("GET", "/api/state");
+    $("login").hidden = true;
+    $("app").hidden = false;
+    render();
+  } catch (error) {
+    if (!$("login").hidden) return;
+    if (state) {
+      $("hero").dataset.phase = "error";
+      text("title", "Нет связи с Umbrel");
+      text("subtitle", "Состояние VPN неизвестно. Повторю попытку автоматически.");
+    }
+  }
+  timer = setTimeout(refresh, state && state.phase === "connecting" ? 1500 : 5000);
+}
+
+function form(id, submit) {
+  $(id).addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const error = $(id).querySelector(".error"), button = $(id).querySelector("button");
+    error.hidden = true;
+    button.disabled = true;
+    try { await submit(); await refresh(); } catch (e) { error.textContent = e.message; error.hidden = false; }
+    button.disabled = false;
+  });
+}
+
+form("login-form", async () => { await api("POST", "/api/login", { password: $("password").value.trim() }); $("password").value = ""; $("login").hidden = true; });
+form("bridges-form", async () => { await api("POST", "/api/bridges", { bridges: $("bridges").value }); $("bridges").dataset.saved = $("bridges").value; });
+form("upstream-form", async () => {
+  await api("POST", "/api/upstream", { config: $("config").value });
+  $("config").value = "";
+  $("upstream-details").open = false;
+});
+form("settings-form", async () => {
+  await api("POST", "/api/settings", { endpoint_host: $("host").value });
+  $("host").dataset.saved = $("host").value;
+  const note = $("settings-form").querySelector("[role=status]");
+  note.textContent = "Сохранено";
+  setTimeout(() => { note.textContent = ""; }, 4000);
+});
+form("client-form", async () => {
+  const { id } = await api("POST", "/api/clients", { name: $("name").value, allow_lan: $("lan").checked });
+  await refresh();
+  $("name").value = "";
+  openProfile(state.clients.find((c) => c.id === id));
+});
+
+document.querySelectorAll("[data-mode]").forEach((button) => {
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await api("POST", "/api/mode", { mode: button.dataset.mode }); } catch (error) { alert(error.message); }
+    refresh();
+  };
+});
+$("upstream-delete").onclick = async () => {
+  if (!confirm("Удалить конфиг VPN-сервера? Если он сейчас включён, интернет на устройствах закроется.")) return;
+  try { await api("DELETE", "/api/upstream"); } catch (error) { alert(error.message); }
+  refresh();
+};
+$("check").onclick = async () => {
+  $("check").disabled = true;
+  text("check-result", "Проверяю…");
+  try {
+    const { ip, country } = await api("POST", "/api/check");
+    text("check-result", `${ip}${country ? `, страна ${country}` : ""}`);
+  } catch (error) { text("check-result", error.message); }
+  $("check").disabled = false;
+};
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async () => { if ($("file").files[0]) $("config").value = await $("file").files[0].text(); $("file").value = ""; };
+$("host").oninput = () => { $("host-warning").hidden = !$("host").value.trim().endsWith(".local"); };
+$("close").onclick = () => $("profile").close();
+$("download").onclick = () => { location.href = `/api/clients/${profileId}/config`; };
+refresh();
+</script>
+</body>
+</html>
