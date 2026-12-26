@@ -1,0 +1,39 @@
+manifestVersion: 1
+id: veil-vpn
+category: networking
+name: Veil VPN
+version: "1.0.0"
+tagline: Скрывает от провайдера, что вы делаете в интернете
+description: >-
+  Veil превращает Umbrel в домашний VPN-шлюз. Телефоны и компьютеры подключаются
+  к нему через WireGuard, а в интернет трафик выходит только по зашифрованному
+  каналу: через сеть Tor или через ваш VPN-сервер. Провайдер видит, что канал
+  есть, но не видит, какие сайты вы открываете.
+
+
+  Если канал обрывается, интернет на подключённых устройствах останавливается.
+  Напрямую к провайдеру трафик не уходит.
+
+
+  Первый запуск: войдите с паролем, который показывает Umbrel, выберите выход и
+  добавьте устройство по QR-коду.
+
+
+  Veil защищает устройства, которые к нему подключены. Трафик самого Umbrel и
+  других его приложений идёт как раньше.
+releaseNotes: ""
+developer: Veil
+website: https://github.com/x2t5qhpsgz-cyber/veil-vpn
+dependencies: []
+repo: https://github.com/x2t5qhpsgz-cyber/veil-vpn
+support: https://github.com/x2t5qhpsgz-cyber/veil-vpn/issues
+port: 7486
+gallery: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true
+torOnly: false
+backupIgnore:
+  - data/tor
+submitter: Veil
+submission: ""

@@ -1,0 +1,40 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: veil-vpn_gateway_1
+      APP_PORT: 8080
+
+  gateway:
+    # Образ собирается на самом Umbrel, поэтому реестр образов не нужен.
+    # Исходники лежат в hooks/, потому что при обновлении приложения umbrelOS
+    # копирует только docker-compose.yml, шаблоны, exports.sh и hooks/.
+    build:
+      context: ${APP_DATA_DIR}/hooks/image
+    # Шлюз должен подняться сам после перезагрузки сервера
+    restart: unless-stopped
+    init: true
+    cap_add:
+      - NET_ADMIN
+    # Для wireguard-go, если в ядре нет модуля WireGuard
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    # Действует только внутри контейнера
+    sysctls:
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.rp_filter: 2
+    ports:
+      - "51877:51877/udp"
+    environment:
+      VEIL_PASSWORD: ${APP_PASSWORD}
+      VEIL_LAN_IP: ${APP_VEIL_VPN_LAN_IP}
+      VEIL_DEVICE_NAME: ${DEVICE_DOMAIN_NAME}
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
