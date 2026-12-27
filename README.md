@@ -1,6 +1,8 @@
 # Veil VPN для umbrelOS
 
-**[Скачать приложение (ZIP)](https://github.com/x2t5qhpsgz-cyber/veil-vpn/archive/refs/heads/main.zip)**
+<a href="https://github.com/x2t5qhpsgz-cyber/veil-vpn/archive/refs/heads/main.zip"><img src="download-button.svg" alt="Скачать Veil VPN (ZIP)" width="360"></a>
+
+Загрузка начнётся сразу после нажатия. Простая инструкция по шагам: [ИНСТРУКЦИЯ.txt](ИНСТРУКЦИЯ.txt)
 
 Домашний VPN-шлюз. Телефоны и компьютеры подключаются к Umbrel по WireGuard, а в интернет трафик
 выходит только по зашифрованному каналу. Провайдер видит, что канал есть, но не видит, какие сайты вы открываете.
